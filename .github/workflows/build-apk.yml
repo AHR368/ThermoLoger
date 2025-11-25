@@ -1,27 +1,39 @@
-name: Build Kivy APK
+name: build-android
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
-  build-android:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v3
 
-      - name: Build APK
+      - name: Fetch USB-serial AAR
+        run: |
+          mkdir -p libs
+          curl -L -o libs/usb-serial-for-android-3.9.0.aar \
+            https://jitpack.io/com/github/mik3y/usb-serial-for-android/3.9.0/usb-serial-for-android-3.9.0.aar
+
+      - name: Build APK with Buildozer
         uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
         with:
-          workdir: '.'
-          buildozer_version: 'stable'
-          buildozer_cmd: 'android debug'
+          buildozer_version: stable
+          args: "android debug"
+          workdir: "."
 
-      - name: Upload APK
+      - name: List built files
+        run: ls -la bin || true
+
+      - name: Upload APK artifact(s)
         uses: actions/upload-artifact@v4
         with:
-          name: app-apk
-          path: ${{ steps.buildozer.outputs.filename }}
+          name: apk-artifacts
+          path: |
+            bin/*.apk
+            bin/**/*arm*.apk
+            bin/**/*.apk
